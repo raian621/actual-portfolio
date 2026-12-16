@@ -83,7 +83,7 @@ function Project({ project }: { project: ProjectInfo }) {
       </div>
       <p className="italic mb-2">
         {project.tech.length > 0 &&
-          project.tech.reduce((acc, val, idx) => {
+          project.tech.reduce((acc, val) => {
             return acc + `, ${val}`;
           })}
       </p>

@@ -81,7 +81,7 @@ class ParticleSystem {
         let minCollisionTime = delta;
 
         if (p.velocity.x > 0) {
-          let collisionTime =
+          const collisionTime =
             (this.width - p.radius - p.position.x) / p.velocity.x;
           if (collisionTime >= 0 && collisionTime <= minCollisionTime) {
             minCollisionTime = collisionTime;
@@ -227,8 +227,8 @@ class ParticleSystem {
 
       console.info("[PARTICLESYS]", 1 / delta, "fps");
 
-      await new Promise((_) =>
-        setTimeout(_, Math.max(frameInterval - delta, 0))
+      await new Promise<void>((resolve) =>
+        setTimeout(resolve, Math.max(frameInterval - delta, 0))
       );
     }
   }
@@ -246,57 +246,6 @@ class ParticleSystem {
       return true;
     });
 
-    // this.width = Math.max(this.width, width);
-    // this.height = Math.max(this.height, height);
-    // const currParticleCount = this.density * this.width * this.height;
-    // if (this.particles.length > currParticleCount) {
-    //   this.particles = this.particles.slice(0, currParticleCount);
-    // }
-    // let wantParticleCount = this.density * width * height - currParticleCount;
-    // const leftVolume = (width - this.width) * height;
-    // const bottomVolume = (height - this.height) * width;
-    // const cornerVolume = (width - this.width) * (height - this.height);
-    // const newVolume = leftVolume + bottomVolume + cornerVolume;
-
-    // // fill new corner space
-    // if (leftVolume > 0) {
-    //   const proportion = leftVolume / newVolume;
-    //   let particlesToAdd = Math.ceil(proportion * wantParticleCount);
-    //   wantParticleCount -= particlesToAdd;
-
-    //   while (particlesToAdd > 0) {
-    //     const velocity = {
-    //       x: Math.random() - 0.5,
-    //       y: Math.random() - 0.5,
-    //     };
-    //     const magnitude = Math.sqrt(
-    //       velocity.x * velocity.x + velocity.y * velocity.y
-    //     );
-    //     velocity.x /= magnitude;
-    //     velocity.y /= magnitude;
-    //     velocity.x *= this.maxScreenSpeed * Math.random();
-    //     velocity.y *= this.maxScreenSpeed * Math.random();
-
-    //     this.particles.push(
-    //       new Particle(
-    //         {
-    //           x: this.width + Math.random() * (width - this.width),
-    //           y: Math.random() * this.canvas.height,
-    //         },
-    //         velocity,
-    //         this.radius
-    //       )
-    //     );
-    //     particlesToAdd--;
-    //   }
-    // }
-    // // fill new right space
-    // if (this.width < width) {
-    // }
-    // // fill new bottom space
-    // if (this.height < height) {
-    // }
-
     this.width = width;
     this.height = height;
 
@@ -309,25 +258,24 @@ type CanvasDimensions = {
   height: number;
 };
 
-type CanvasPayload = {
-  canvas: OffscreenCanvas;
-};
+type ParticleSystemPayload =
+  | {
+      payloadType: "dimensions";
+      payload: CanvasDimensions;
+    }
+  | {
+      payloadType: "canvas";
+      payload: OffscreenCanvas;
+    };
 
-type ParticleSystemPayload = {
-  payloadType: "dimensions" | "canvas";
-  payload: CanvasDimensions | CanvasPayload;
-};
-
-var ps: ParticleSystem;
+let ps: ParticleSystem | undefined;
 
 onmessage = (evt: MessageEvent<ParticleSystemPayload>) => {
-  const { payloadType } = evt.data;
-
-  if (payloadType === "dimensions") {
-    const { width, height } = evt.data.payload as CanvasDimensions;
-    ps.resize(width, height);
-  } else if (payloadType === "canvas") {
-    ps = new ParticleSystem(evt.data.payload as OffscreenCanvas);
+  if (evt.data.payloadType === "dimensions") {
+    const { width, height } = evt.data.payload;
+    ps?.resize(width, height);
+  } else if (evt.data.payloadType === "canvas") {
+    ps = new ParticleSystem(evt.data.payload);
     ps.spawnParticles();
     ps.renderLoop();
   }

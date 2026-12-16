@@ -1,6 +1,6 @@
 import { SiGithub, SiLinkedin } from "@icons-pack/react-simple-icons";
 import { Mail, Phone } from "lucide-react";
-import { ReactElement } from "react";
+import { type ReactElement } from "react";
 
 type IntroLinkInfo = {
   link: string;
@@ -42,7 +42,7 @@ export default function Intro() {
       <div className="flex gap-4 justify-center">
         {introLinkInfo.map((info, idx) => {
           const { link, element: LinkIcon } = info;
-          const target = (!link.startsWith("tel") && !link.startsWith("mailto")) ? "_blank" : undefined;
+          const target = !link.startsWith("tel") && !link.startsWith("mailto") ? "_blank" : undefined;
 
           return (
             <a

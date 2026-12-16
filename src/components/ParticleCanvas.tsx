@@ -1,9 +1,7 @@
-"use client";
-
-import { createRef, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export default function ParticleCanvas() {
-  const canvasRef = createRef<HTMLCanvasElement>();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -13,7 +11,8 @@ export default function ParticleCanvas() {
     canvasRef.current.width = window.innerWidth;
     canvasRef.current.height = window.innerHeight;
     const worker = new Worker(
-      new URL("@/lib/particle-system.ts", import.meta.url)
+      new URL("../lib/particle-system.ts", import.meta.url),
+      { type: "module" }
     );
     const offscreen = canvasRef.current.transferControlToOffscreen();
     worker.postMessage({ payloadType: "canvas", payload: offscreen }, [
@@ -31,7 +30,7 @@ export default function ParticleCanvas() {
         []
       );
     });
-  }, [canvasRef]);
+  }, []);
 
   return (
     <canvas
