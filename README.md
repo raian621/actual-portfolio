@@ -27,8 +27,8 @@ A personal portfolio website built with [Astro](https://astro.build/), [React](h
 Install dependencies and start the development server:
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open [http://localhost:4321](http://localhost:4321) in your browser to view the site.
@@ -37,10 +37,10 @@ Open [http://localhost:4321](http://localhost:4321) in your browser to view the 
 
 | Command | Action |
 | :--- | :--- |
-| `npm run dev` | Starts local dev server at `localhost:4321` |
-| `npm run build` | Builds the static production site to `./dist/` |
-| `npm run preview` | Previews the production build locally |
-| `npm run astro` | Runs Astro CLI commands |
+| `bun run dev` | Starts local dev server at `localhost:4321` |
+| `bun run build` | Builds the static production site to `./dist/` |
+| `bun run preview` | Previews the production build locally |
+| `bun run astro` | Runs Astro CLI commands |
 
 ## Learn More
 
