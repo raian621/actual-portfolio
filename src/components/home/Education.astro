@@ -1,0 +1,49 @@
+---
+export type EducationInfo = {
+  name: string;
+  type: string;
+  gradDate: string;
+  factoids: string[];
+};
+
+interface Props {
+  className?: string;
+}
+
+const { className } = Astro.props;
+
+const education: EducationInfo[] = [
+  {
+    name: "University of North Texas",
+    type: "BS in Computer Science",
+    gradDate: "May 2024",
+    factoids: ["Graduated summa cum laude (4.0 GPA)"],
+  },
+  {
+    name: "Collin County Community College",
+    type: "AS in Computer Science",
+    gradDate: "May 2022",
+    factoids: ["Graduated magna cum laude (3.95 GPA)"],
+  },
+];
+---
+
+<div class:list={[className, "space-y-4 text-left py-2"]}>
+  <h1 class="text-2xl">Education</h1>
+  {
+    education.map((edu) => (
+      <div>
+        <div class="flex justify-between items-center gap-2">
+          <h2 class="text-xl">{edu.name}</h2>
+          <span class="whitespace-nowrap">{edu.gradDate}</span>
+        </div>
+        <span class="italic">{edu.type}</span>
+        <ul class="list-disc">
+          {edu.factoids.map((factoid) => (
+            <li class="list-inside">{factoid}</li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>
