@@ -32,10 +32,11 @@ export default function Intro() {
       <h1 className="text-4xl">Ryan Bell</h1>
       {/* yapping */}
       <p>
-        Software Engineer at Google working on YouTube, with experience in
-        automation, cloud computing, machine learning, and full-stack software
-        development. Graduated with honors from the University of North Texas
-        with a Bachelor&apos;s in Computer Science.
+        Software Engineer at Google working on YouTube Commerce Revenue, with
+        experience in big data ETL pipelines, automation, cloud computing,
+        machine learning, and full-stack software development. Graduated with
+        honors from the University of North Texas with a Bachelor&apos;s in
+        Computer Science.
       </p>
       <div className="flex gap-4 justify-center">
         {introLinkInfo.map((info, idx) => {
