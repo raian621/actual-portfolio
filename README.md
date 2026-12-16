@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Portfolio
+
+A personal portfolio website built with [Astro](https://astro.build/), [React](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), and TypeScript.
+
+## Project Structure
+
+```text
+├── public/                 # Static assets (favicon, SVGs)
+├── src/
+│   ├── components/
+│   │   ├── home/           # Portfolio page sections (Intro, Projects, Skills, Education, Certifications, Navigation)
+│   │   ├── ui/             # Reusable UI primitives (Badge, Separator)
+│   │   └── ParticleCanvas.tsx  # Interactive HTML5 canvas particle background (React island)
+│   ├── layouts/
+│   │   └── Layout.astro    # Base HTML layout, fonts, and global styles
+│   ├── lib/                # Particle system, Web Worker, and utility helpers
+│   ├── pages/              # File-based routes (index, blog, contact)
+│   └── styles/
+│       └── globals.css     # Tailwind base and theme variables
+├── astro.config.mjs
+├── tailwind.config.ts
+└── tsconfig.json
+```
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies and start the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:4321](http://localhost:4321) in your browser to view the site.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Starts local dev server at `localhost:4321` |
+| `npm run build` | Builds the static production site to `./dist/` |
+| `npm run preview` | Previews the production build locally |
+| `npm run astro` | Runs Astro CLI commands |
 
 ## Learn More
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- [Astro Documentation](https://docs.astro.build)
