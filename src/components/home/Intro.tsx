@@ -22,7 +22,7 @@ export default function Intro() {
       element: () => <Mail />,
     },
     {
-      link: "tel:469-678-6995",
+      link: "tel:628-292-7655",
       element: () => <Phone />,
     },
   ];
