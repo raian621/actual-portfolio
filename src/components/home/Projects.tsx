@@ -13,6 +13,26 @@ export type ProjectInfo = {
 export default function Projects() {
   const projects: ProjectInfo[] = [
     {
+      name: "Honeybot",
+      tech: ["Rust", "Poise", "SQLite", "Tokio", "Docker"],
+      factoids: [
+        "Built a Discord security bot in Rust using Poise and Tokio to detect and automatically ban or kick spam accounts posting in honeypot channels",
+        "Persisted per-server honeypot channel, moderation action, and logging configurations with SQLx and SQLite",
+        "Packaged as a container image on GitHub Container Registry with automated CI",
+      ],
+      ghLink: "https://github.com/raian621/honeybot",
+    },
+    {
+      name: "Bill Splitter",
+      tech: ["TypeScript", "React", "Vite", "Vitest"],
+      factoids: [
+        "Built a web-based bill splitting tool that computes the minimum number of payments required to settle debts between parties",
+        "Added unit and component tests with Vitest and React Testing Library",
+      ],
+      extLink: "https://raian621.github.io/splitter/",
+      ghLink: "https://github.com/raian621/splitter",
+    },
+    {
       name: "Security Camera Server",
       tech: ["Go", "Typescript", "Linux", "ffmpeg"],
       factoids: [
