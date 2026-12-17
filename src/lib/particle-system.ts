@@ -1,7 +1,7 @@
 import { drawLine } from "./draw2d";
 import { Particle } from "./particle";
 
-const MAX_PARTICLES = 1000;
+const MAX_PARTICLES = 5000;
 
 class ParticleSystem {
   canvas: OffscreenCanvas;
@@ -22,7 +22,7 @@ class ParticleSystem {
     minLinkDistance: number = 200,
     maxSpeed: number = 0.02,
     radius: number = 5,
-    density: number = 0.001
+    density: number = 0.002,
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
@@ -43,7 +43,7 @@ class ParticleSystem {
     const particleCount = Math.min(
       MAX_PARTICLES,
       (this.density * (this.canvas.width * this.canvas.height)) /
-        (this.radius * this.radius)
+        (this.radius * this.radius),
     );
 
     for (let i = 0; i < particleCount; i++) {
@@ -52,7 +52,7 @@ class ParticleSystem {
         y: Math.random() - 0.5,
       };
       const magnitude = Math.sqrt(
-        velocity.x * velocity.x + velocity.y * velocity.y
+        velocity.x * velocity.x + velocity.y * velocity.y,
       );
       velocity.x /= magnitude;
       velocity.y /= magnitude;
@@ -65,7 +65,7 @@ class ParticleSystem {
           y: this.radius / 2 + Math.random() * (this.height - this.radius),
         },
         velocity,
-        this.radius
+        this.radius,
       );
 
       this.particles.push(particle);
@@ -171,21 +171,15 @@ class ParticleSystem {
   }
 
   renderLines() {
+    const particleCellBuckets = getParticleCellBuckets(
+      this.particles,
+      this.minLinkDist,
+      this.width,
+      this.height,
+    );
+
     this.particles.forEach((u) => {
-      this.particles
-        .filter((v) => {
-          if (v == u) return false;
-
-          const { x: ux, y: uy } = u.position;
-          const { x: vx, y: vy } = v.position;
-
-          const dx = ux - vx;
-          const dy = uy - vy;
-
-          if (dx > this.minLinkDist || dy > this.minLinkDist) return false;
-
-          return dx * dx + dy * dy < this.minLinkDistSquared;
-        })
+      getParticlesInRadius(u, particleCellBuckets, this.minLinkDist, this.minLinkDistSquared)
         .forEach((v) => {
           const { x: ux, y: uy } = u.position;
           const { x: vx, y: vy } = v.position;
@@ -201,36 +195,28 @@ class ParticleSystem {
             u.position,
             v.position,
             `hsl(100, 0%, 50%, ${strength})`,
-            2
+            2,
           );
-          this.context.strokeStyle = `hsl(100, 0%, 50%, ${strength})`;
-          this.context.beginPath();
-          this.context.moveTo(u.position.x, u.position.y);
-          this.context.lineTo(v.position.x, v.position.y);
-          this.context.stroke();
         });
     });
   }
 
-  async renderLoop() {
-    const maxFrameRate = 360;
-    const frameInterval = 1000 / maxFrameRate;
+  renderLoop() {
+    let prevTime = performance.now();
 
-    let start = Date.now();
-    for (;;) {
-      const delta = (Date.now() - start) / 1000;
-      start = Date.now();
+    const renderHelper = (currTime: number) => {
+      const delta = (currTime - prevTime) / 1000;
+      prevTime = currTime;
+
       if (!this.wait) {
         this.update(delta);
         this.render();
       }
 
-      console.info("[PARTICLESYS]", 1 / delta, "fps");
+      requestAnimationFrame(renderHelper);
+    };
 
-      await new Promise<void>((resolve) =>
-        setTimeout(resolve, Math.max(frameInterval - delta, 0))
-      );
-    }
+    requestAnimationFrame(renderHelper);
   }
 
   resize(width: number, height: number) {
@@ -267,6 +253,84 @@ type ParticleSystemPayload =
       payloadType: "canvas";
       payload: OffscreenCanvas;
     };
+
+function getParticleCellBuckets(
+  particles: Particle[],
+  minLinkDist: number,
+  width: number,
+  height: number,
+) {
+  const particleCells = Array.from(
+    { length: Math.floor(height / minLinkDist) + 1 },
+    () =>
+      Array.from(
+        { length: Math.floor(width / minLinkDist) + 1 },
+        () => [] as Particle[],
+      ),
+  );
+  particles.forEach((p) => {
+    const [x, y] = getParticleBucket(p, minLinkDist);
+    particleCells[y][x].push(p);
+  });
+
+  return particleCells;
+}
+
+function getParticlesInRadius(
+  particle: Particle,
+  particleCellBuckets: Particle[][][],
+  radius: number,
+  radiusSquared: number
+): Particle[] {
+  const [x, y] = getParticleBucket(particle, radius);
+  const horizontalBuckets = particleCellBuckets[0].length;
+  const verticalBuckets = particleCellBuckets.length;
+  const candidates = [];
+
+  for (let dy = -1; dy < 2; dy++) {
+    for (let dx = -1; dx < 2; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+
+      if (
+        nx < 0 ||
+        ny < 0 ||
+        nx >= horizontalBuckets ||
+        ny >= verticalBuckets
+      ) {
+        continue;
+      }
+
+      candidates.push(
+        ...particleCellBuckets[ny][nx].filter((v) => {
+          if (v == particle) return false;
+
+          const { x: ux, y: uy } = particle.position;
+          const { x: vx, y: vy } = v.position;
+
+          const dx = ux - vx;
+          const dy = uy - vy;
+
+          if (dx > radius || dy > radius) return false;
+
+          return dx * dx + dy * dy < radiusSquared;
+        }),
+      );
+    }
+  }
+
+  return candidates;
+}
+
+function getParticleBucket(
+  particle: Particle,
+  minDist: number,
+): [number, number] {
+  const x = particle.position.x;
+  const y = particle.position.y;
+
+  return [Math.floor(x / minDist), Math.floor(y / minDist)];
+}
 
 let ps: ParticleSystem | undefined;
 

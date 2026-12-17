@@ -53,42 +53,34 @@ const libraries = [
   <h2 class="text-2xl">Skills</h2>
   <h3>Languages</h3>
   <div class="my-2 flex flex-wrap gap-2">
-    {
-      languages.map((lang) => (
-        <Badge className="dark:light dark:text-white" variant="outline">
-          {lang}
-        </Badge>
-      ))
-    }
+    {languages.map((lang) => (
+      <Badge className="dark:light dark:text-white" variant="outline">
+        {lang}
+      </Badge>
+    ))}
   </div>
   <label>Frameworks</label>
   <div class="my-2 flex flex-wrap gap-2">
-    {
-      frameworks.map((framework) => (
-        <Badge className="dark:light dark:text-white" variant="outline">
-          {framework}
-        </Badge>
-      ))
-    }
+    {frameworks.map((framework) => (
+      <Badge className="dark:light dark:text-white" variant="outline">
+        {framework}
+      </Badge>
+    ))}
   </div>
   <label>Developer Tools</label>
   <div class="my-2 flex flex-wrap gap-2">
-    {
-      tools.map((tool) => (
-        <Badge className="dark:light dark:text-white" variant="outline">
-          {tool}
-        </Badge>
-      ))
-    }
+    {tools.map((tool) => (
+      <Badge className="dark:light dark:text-white" variant="outline">
+        {tool}
+      </Badge>
+    ))}
   </div>
   <label>Libraries</label>
   <div class="my-2 flex flex-wrap gap-2">
-    {
-      libraries.map((lib) => (
-        <Badge className="dark:light dark:text-white" variant="outline">
-          {lib}
-        </Badge>
-      ))
-    }
+    {libraries.map((lib) => (
+      <Badge className="dark:light dark:text-white" variant="outline">
+        {lib}
+      </Badge>
+    ))}
   </div>
 </div>

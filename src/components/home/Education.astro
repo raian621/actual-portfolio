@@ -30,20 +30,18 @@ const education: EducationInfo[] = [
 
 <div class:list={[className, "space-y-4 text-left py-2"]}>
   <h1 class="text-2xl">Education</h1>
-  {
-    education.map((edu) => (
-      <div>
-        <div class="flex justify-between items-center gap-2">
-          <h2 class="text-xl">{edu.name}</h2>
-          <span class="whitespace-nowrap">{edu.gradDate}</span>
-        </div>
-        <span class="italic">{edu.type}</span>
-        <ul class="list-disc">
-          {edu.factoids.map((factoid) => (
-            <li class="list-inside">{factoid}</li>
-          ))}
-        </ul>
+  {education.map((edu) => (
+    <div>
+      <div class="flex justify-between items-center gap-2">
+        <h2 class="text-xl">{edu.name}</h2>
+        <span class="whitespace-nowrap">{edu.gradDate}</span>
       </div>
-    ))
-  }
+      <span class="italic">{edu.type}</span>
+      <ul class="list-disc">
+        {edu.factoids.map((factoid) => (
+          <li class="list-inside">{factoid}</li>
+        ))}
+      </ul>
+    </div>
+  ))}
 </div>

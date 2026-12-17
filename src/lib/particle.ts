@@ -8,7 +8,7 @@ export class Particle {
   constructor(
     position: Vector2D,
     velocity: Vector2D = { x: 0, y: 0 },
-    radius: number = 10
+    radius: number = 10,
   ) {
     this.position = position;
     this.velocity = velocity;

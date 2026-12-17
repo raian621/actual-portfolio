@@ -35,12 +35,12 @@ Open [http://localhost:4321](http://localhost:4321) in your browser to view the 
 
 ## Commands
 
-| Command | Action |
-| :--- | :--- |
-| `bun run dev` | Starts local dev server at `localhost:4321` |
-| `bun run build` | Builds the static production site to `./dist/` |
-| `bun run preview` | Previews the production build locally |
-| `bun run astro` | Runs Astro CLI commands |
+| Command           | Action                                         |
+| :---------------- | :--------------------------------------------- |
+| `bun run dev`     | Starts local dev server at `localhost:4321`    |
+| `bun run build`   | Builds the static production site to `./dist/` |
+| `bun run preview` | Previews the production build locally          |
+| `bun run astro`   | Runs Astro CLI commands                        |
 
 ## Learn More
 
