@@ -1,7 +1,7 @@
 import { drawLine } from "./draw2d";
 import { Particle } from "./particle";
 
-const MAX_PARTICLES = 1000;
+const MAX_PARTICLES = 5000;
 
 class ParticleSystem {
   canvas: OffscreenCanvas;
@@ -22,7 +22,7 @@ class ParticleSystem {
     minLinkDistance: number = 200,
     maxSpeed: number = 0.02,
     radius: number = 5,
-    density: number = 0.0015,
+    density: number = 0.002,
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
@@ -171,21 +171,15 @@ class ParticleSystem {
   }
 
   renderLines() {
+    const particleCellBuckets = getParticleCellBuckets(
+      this.particles,
+      this.minLinkDist,
+      this.width,
+      this.height,
+    );
+
     this.particles.forEach((u) => {
-      this.particles
-        .filter((v) => {
-          if (v == u) return false;
-
-          const { x: ux, y: uy } = u.position;
-          const { x: vx, y: vy } = v.position;
-
-          const dx = ux - vx;
-          const dy = uy - vy;
-
-          if (dx > this.minLinkDist || dy > this.minLinkDist) return false;
-
-          return dx * dx + dy * dy < this.minLinkDistSquared;
-        })
+      getParticlesInRadius(u, particleCellBuckets, this.minLinkDist, this.minLinkDistSquared)
         .forEach((v) => {
           const { x: ux, y: uy } = u.position;
           const { x: vx, y: vy } = v.position;
@@ -259,6 +253,84 @@ type ParticleSystemPayload =
       payloadType: "canvas";
       payload: OffscreenCanvas;
     };
+
+function getParticleCellBuckets(
+  particles: Particle[],
+  minLinkDist: number,
+  width: number,
+  height: number,
+) {
+  const particleCells = Array.from(
+    { length: Math.floor(height / minLinkDist) + 1 },
+    () =>
+      Array.from(
+        { length: Math.floor(width / minLinkDist) + 1 },
+        () => [] as Particle[],
+      ),
+  );
+  particles.forEach((p) => {
+    const [x, y] = getParticleBucket(p, minLinkDist);
+    particleCells[y][x].push(p);
+  });
+
+  return particleCells;
+}
+
+function getParticlesInRadius(
+  particle: Particle,
+  particleCellBuckets: Particle[][][],
+  radius: number,
+  radiusSquared: number
+): Particle[] {
+  const [x, y] = getParticleBucket(particle, radius);
+  const horizontalBuckets = particleCellBuckets[0].length;
+  const verticalBuckets = particleCellBuckets.length;
+  const candidates = [];
+
+  for (let dy = -1; dy < 2; dy++) {
+    for (let dx = -1; dx < 2; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+
+      if (
+        nx < 0 ||
+        ny < 0 ||
+        nx >= horizontalBuckets ||
+        ny >= verticalBuckets
+      ) {
+        continue;
+      }
+
+      candidates.push(
+        ...particleCellBuckets[ny][nx].filter((v) => {
+          if (v == particle) return false;
+
+          const { x: ux, y: uy } = particle.position;
+          const { x: vx, y: vy } = v.position;
+
+          const dx = ux - vx;
+          const dy = uy - vy;
+
+          if (dx > radius || dy > radius) return false;
+
+          return dx * dx + dy * dy < radiusSquared;
+        }),
+      );
+    }
+  }
+
+  return candidates;
+}
+
+function getParticleBucket(
+  particle: Particle,
+  minDist: number,
+): [number, number] {
+  const x = particle.position.x;
+  const y = particle.position.y;
+
+  return [Math.floor(x / minDist), Math.floor(y / minDist)];
+}
 
 let ps: ParticleSystem | undefined;
 
