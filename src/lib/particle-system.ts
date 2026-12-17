@@ -1,13 +1,22 @@
 import { drawLine } from "./draw2d";
 import { Particle } from "./particle";
 
-const MAX_PARTICLES = 5000;
+const DEFAULT_MAX_PARTICLES = 1000;
+
+export type ParticleConfig = {
+  minLinkDistance: number;
+  maxSpeed: number;
+  radius: number;
+  density: number;
+  maxParticles: number;
+};
 
 class ParticleSystem {
   canvas: OffscreenCanvas;
   context: OffscreenCanvasRenderingContext2D;
   density: number;
   height: number;
+  maxParticles: number;
   maxSpeed: number;
   maxScreenSpeed: number;
   minLinkDistSquared: number;
@@ -23,6 +32,7 @@ class ParticleSystem {
     maxSpeed: number = 0.02,
     radius: number = 5,
     density: number = 0.002,
+    maxParticles: number = DEFAULT_MAX_PARTICLES,
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
@@ -30,6 +40,7 @@ class ParticleSystem {
     this.context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
     this.context.imageSmoothingEnabled = true;
     this.particles = new Array<Particle>();
+    this.maxParticles = maxParticles;
     this.maxSpeed = maxSpeed;
     this.maxScreenSpeed = maxSpeed * Math.min(canvas.width, canvas.height);
     this.minLinkDistSquared = minLinkDistance * minLinkDistance;
@@ -41,7 +52,7 @@ class ParticleSystem {
 
   spawnParticles() {
     const particleCount = Math.min(
-      MAX_PARTICLES,
+      this.maxParticles,
       (this.density * (this.canvas.width * this.canvas.height)) /
         (this.radius * this.radius),
     );
@@ -207,6 +218,7 @@ class ParticleSystem {
 
   renderLoop() {
     let prevTime = performance.now();
+    let lastStatsReport = prevTime;
 
     const renderHelper = (currTime: number) => {
       const delta = (currTime - prevTime) / 1000;
@@ -215,6 +227,17 @@ class ParticleSystem {
       if (!this.wait) {
         this.update(delta);
         this.render();
+      }
+
+      if (currTime - lastStatsReport >= 250 && delta > 0) {
+        lastStatsReport = currTime;
+        postMessage({
+          payloadType: "stats",
+          payload: {
+            fps: Math.round(1 / delta),
+            particleCount: this.particles.length,
+          },
+        });
       }
 
       requestAnimationFrame(renderHelper);
@@ -241,6 +264,61 @@ class ParticleSystem {
 
     this.wait = false;
   }
+
+  updateConfig(config: Partial<ParticleConfig>) {
+    this.wait = true;
+    let shouldRespawn = false;
+
+    if (config.minLinkDistance !== undefined) {
+      this.minLinkDist = config.minLinkDistance;
+      this.minLinkDistSquared = config.minLinkDistance * config.minLinkDistance;
+    }
+
+    if (config.maxSpeed !== undefined && config.maxSpeed !== this.maxSpeed) {
+      const ratio = this.maxSpeed > 0 ? config.maxSpeed / this.maxSpeed : 1;
+      this.maxSpeed = config.maxSpeed;
+      this.maxScreenSpeed = config.maxSpeed * Math.min(this.width, this.height);
+      this.particles.forEach((p) => {
+        p.velocity.x *= ratio;
+        p.velocity.y *= ratio;
+      });
+    }
+
+    if (config.radius !== undefined && config.radius !== this.radius) {
+      this.radius = config.radius;
+      this.particles.forEach((p) => {
+        p.radius = config.radius!;
+      });
+      shouldRespawn = true;
+    }
+
+    if (config.density !== undefined && config.density !== this.density) {
+      this.density = config.density;
+      shouldRespawn = true;
+    }
+
+    if (
+      config.maxParticles !== undefined &&
+      config.maxParticles !== this.maxParticles
+    ) {
+      this.maxParticles = config.maxParticles;
+      shouldRespawn = true;
+    }
+
+    if (shouldRespawn) {
+      this.particles = [];
+      this.spawnParticles();
+    }
+
+    this.wait = false;
+  }
+
+  reset() {
+    this.wait = true;
+    this.particles = [];
+    this.spawnParticles();
+    this.wait = false;
+  }
 }
 
 type CanvasDimensions = {
@@ -256,6 +334,13 @@ type ParticleSystemPayload =
   | {
       payloadType: "canvas";
       payload: OffscreenCanvas;
+    }
+  | {
+      payloadType: "config";
+      payload: Partial<ParticleConfig>;
+    }
+  | {
+      payloadType: "reset";
     };
 
 function getParticleCellBuckets(
@@ -346,5 +431,9 @@ onmessage = (evt: MessageEvent<ParticleSystemPayload>) => {
     ps = new ParticleSystem(evt.data.payload);
     ps.spawnParticles();
     ps.renderLoop();
+  } else if (evt.data.payloadType === "config") {
+    ps?.updateConfig(evt.data.payload);
+  } else if (evt.data.payloadType === "reset") {
+    ps?.reset();
   }
 };
