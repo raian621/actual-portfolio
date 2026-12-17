@@ -8,7 +8,7 @@ export function drawLine(
   from: Vector2D,
   to: Vector2D,
   strokeStyle: string | CanvasGradient | CanvasPattern,
-  thickness: number = 1
+  thickness: number = 1,
 ) {
   ctx.lineWidth = thickness;
   ctx.strokeStyle = strokeStyle;

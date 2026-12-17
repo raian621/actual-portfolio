@@ -22,7 +22,7 @@ class ParticleSystem {
     minLinkDistance: number = 200,
     maxSpeed: number = 0.02,
     radius: number = 5,
-    density: number = 0.001
+    density: number = 0.001,
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
@@ -43,7 +43,7 @@ class ParticleSystem {
     const particleCount = Math.min(
       MAX_PARTICLES,
       (this.density * (this.canvas.width * this.canvas.height)) /
-        (this.radius * this.radius)
+        (this.radius * this.radius),
     );
 
     for (let i = 0; i < particleCount; i++) {
@@ -52,7 +52,7 @@ class ParticleSystem {
         y: Math.random() - 0.5,
       };
       const magnitude = Math.sqrt(
-        velocity.x * velocity.x + velocity.y * velocity.y
+        velocity.x * velocity.x + velocity.y * velocity.y,
       );
       velocity.x /= magnitude;
       velocity.y /= magnitude;
@@ -65,7 +65,7 @@ class ParticleSystem {
           y: this.radius / 2 + Math.random() * (this.height - this.radius),
         },
         velocity,
-        this.radius
+        this.radius,
       );
 
       this.particles.push(particle);
@@ -201,31 +201,28 @@ class ParticleSystem {
             u.position,
             v.position,
             `hsl(100, 0%, 50%, ${strength})`,
-            2
+            2,
           );
         });
     });
   }
 
-  async renderLoop() {
-    const maxFrameRate = 360;
-    const frameInterval = 1000 / maxFrameRate;
+  renderLoop() {
+    let prevTime = performance.now();
 
-    let start = Date.now();
-    for (;;) {
-      const delta = (Date.now() - start) / 1000;
-      start = Date.now();
+    const renderHelper = (currTime: number) => {
+      const delta = (currTime - prevTime) / 1000;
+      prevTime = currTime;
+
       if (!this.wait) {
         this.update(delta);
         this.render();
       }
 
-      console.info("[PARTICLESYS]", 1 / delta, "fps");
+      requestAnimationFrame(renderHelper);
+    };
 
-      await new Promise<void>((resolve) =>
-        setTimeout(resolve, Math.max(frameInterval - delta, 0))
-      );
-    }
+    requestAnimationFrame(renderHelper);
   }
 
   resize(width: number, height: number) {

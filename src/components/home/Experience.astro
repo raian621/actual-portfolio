@@ -29,22 +29,20 @@ const experiences: ExperienceInfo[] = [
 
 <div class:list={[className, "space-y-4 text-left py-2"]}>
   <h1 class="text-2xl">Experience</h1>
-  {
-    experiences.map((exp) => (
-      <div>
-        <div class="flex justify-between items-center gap-2">
-          <h2 class="text-xl">{exp.company}</h2>
-          <span class="whitespace-nowrap">{exp.dates}</span>
-        </div>
-        <span class="italic">{exp.role}</span>
-        {exp.details.length > 0 && (
-          <ul class="list-disc">
-            {exp.details.map((detail) => (
-              <li class="list-inside">{detail}</li>
-            ))}
-          </ul>
-        )}
+  {experiences.map((exp) => (
+    <div>
+      <div class="flex justify-between items-center gap-2">
+        <h2 class="text-xl">{exp.company}</h2>
+        <span class="whitespace-nowrap">{exp.dates}</span>
       </div>
-    ))
-  }
+      <span class="italic">{exp.role}</span>
+      {exp.details.length > 0 && (
+        <ul class="list-disc">
+          {exp.details.map((detail) => (
+            <li class="list-inside">{detail}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  ))}
 </div>

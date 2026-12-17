@@ -12,7 +12,7 @@ export default function ParticleCanvas() {
     canvasRef.current.height = window.innerHeight;
     const worker = new Worker(
       new URL("../lib/particle-system.ts", import.meta.url),
-      { type: "module" }
+      { type: "module" },
     );
     const offscreen = canvasRef.current.transferControlToOffscreen();
     worker.postMessage({ payloadType: "canvas", payload: offscreen }, [
@@ -27,7 +27,7 @@ export default function ParticleCanvas() {
           payloadType: "dimensions",
           payload: { width: window.innerWidth, height: window.innerHeight },
         },
-        []
+        [],
       );
     });
   }, []);
