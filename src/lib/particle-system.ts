@@ -22,7 +22,7 @@ class ParticleSystem {
     minLinkDistance: number = 200,
     maxSpeed: number = 0.02,
     radius: number = 5,
-    density: number = 0.001,
+    density: number = 0.0015,
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
