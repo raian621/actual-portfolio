@@ -179,25 +179,29 @@ class ParticleSystem {
     );
 
     this.particles.forEach((u) => {
-      getParticlesInRadius(u, particleCellBuckets, this.minLinkDist, this.minLinkDistSquared)
-        .forEach((v) => {
-          const { x: ux, y: uy } = u.position;
-          const { x: vx, y: vy } = v.position;
-          const dx = ux - vx;
-          const dy = uy - vy;
+      getParticlesInRadius(
+        u,
+        particleCellBuckets,
+        this.minLinkDist,
+        this.minLinkDistSquared,
+      ).forEach((v) => {
+        const { x: ux, y: uy } = u.position;
+        const { x: vx, y: vy } = v.position;
+        const dx = ux - vx;
+        const dy = uy - vy;
 
-          const strength =
-            (this.minLinkDistSquared - (dx * dx + dy * dy)) /
-            this.minLinkDistSquared;
+        const strength =
+          (this.minLinkDistSquared - (dx * dx + dy * dy)) /
+          this.minLinkDistSquared;
 
-          drawLine(
-            this.context,
-            u.position,
-            v.position,
-            `hsl(100, 0%, 50%, ${strength})`,
-            2,
-          );
-        });
+        drawLine(
+          this.context,
+          u.position,
+          v.position,
+          `hsl(100, 0%, 50%, ${strength})`,
+          2,
+        );
+      });
     });
   }
 
@@ -280,7 +284,7 @@ function getParticlesInRadius(
   particle: Particle,
   particleCellBuckets: Particle[][][],
   radius: number,
-  radiusSquared: number
+  radiusSquared: number,
 ): Particle[] {
   const [x, y] = getParticleBucket(particle, radius);
   const horizontalBuckets = particleCellBuckets[0].length;
