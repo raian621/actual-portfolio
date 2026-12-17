@@ -203,11 +203,6 @@ class ParticleSystem {
             `hsl(100, 0%, 50%, ${strength})`,
             2
           );
-          this.context.strokeStyle = `hsl(100, 0%, 50%, ${strength})`;
-          this.context.beginPath();
-          this.context.moveTo(u.position.x, u.position.y);
-          this.context.lineTo(v.position.x, v.position.y);
-          this.context.stroke();
         });
     });
   }
