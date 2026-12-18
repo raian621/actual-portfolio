@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import type { ParticleConfig } from "../../lib/particle-system";
 import ParticleCanvasDebugPanel from "./ParticleCanvasDebugPanel";
 
@@ -13,10 +13,6 @@ const DEFAULT_CONFIG: ParticleConfig = {
 export default function ParticleCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const workerRef = useRef<Worker | null>(null);
-
-  const [inputs, setInputs] = useState<Record<keyof ParticleConfig, string>>(
-    () => toInputStrings(DEFAULT_CONFIG),
-  );
   const [isDebug, setIsDebug] = useState(false);
   const [config, setConfig] = useState<ParticleConfig>(DEFAULT_CONFIG);
   const initialized = useRef(false);
@@ -64,11 +60,9 @@ export default function ParticleCanvas() {
   const commitValue = (key: keyof ParticleConfig, value: number) => {
     const rounded = Number(value.toPrecision(6));
     if (!Number.isFinite(rounded) || rounded <= 0) {
-      setInputs((prev) => ({ ...prev, [key]: String(config[key]) }));
       return;
     }
     setConfig((prev: ParticleConfig) => ({ ...prev, [key]: rounded }));
-    setInputs((prev) => ({ ...prev, [key]: String(rounded) }));
     workerRef.current?.postMessage({
       payloadType: "config",
       payload: { [key]: rounded },
@@ -77,7 +71,6 @@ export default function ParticleCanvas() {
 
   const handleReset = () => {
     setConfig(DEFAULT_CONFIG);
-    setInputs(toInputStrings(DEFAULT_CONFIG));
     workerRef.current?.postMessage({
       payloadType: "config",
       payload: DEFAULT_CONFIG,
@@ -95,24 +88,10 @@ export default function ParticleCanvas() {
         <ParticleCanvasDebugPanel
           worker={workerRef.current!}
           config={config}
-          inputs={inputs}
-          setInputs={setInputs}
           commitValue={commitValue}
           handleReset={handleReset}
         />
       )}
     </>
   );
-}
-
-function toInputStrings(
-  cfg: ParticleConfig,
-): Record<keyof ParticleConfig, string> {
-  return {
-    minLinkDistance: String(cfg.minLinkDistance),
-    maxSpeed: String(cfg.maxSpeed),
-    radius: String(cfg.radius),
-    density: String(cfg.density),
-    maxParticles: String(cfg.maxParticles),
-  };
 }

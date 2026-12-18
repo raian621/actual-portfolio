@@ -1,37 +1,81 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { ParticleConfig } from "src/lib/particle-system";
 
 type ParticleCanvasDebugPanelProps = {
   worker: Worker;
   config: ParticleConfig;
-  inputs: Record<keyof ParticleConfig, string>;
-  setInputs: Dispatch<SetStateAction<Record<keyof ParticleConfig, string>>>;
   commitValue: (key: keyof ParticleConfig, value: number) => void;
   handleReset: () => void;
 };
 
-const PARAM_FIELDS: {
+type ScalarInputFieldProps = {
+  configValue: number;
+  configKey: keyof ParticleConfig & string;
+  label: string;
+  step: number;
+  commitValue: (key: keyof ParticleConfig, value: number) => void;
+  minValue: number;
+  maxValue: number;
+};
+
+const SCALAR_FIELDS: {
   key: keyof ParticleConfig & string;
   label: string;
   step: number;
+  minValue: number;
+  maxValue: number;
 }[] = [
-  { key: "minLinkDistance", label: "Link Distance", step: 10 },
-  { key: "maxSpeed", label: "Max Speed", step: 0.002 },
-  { key: "radius", label: "Radius", step: 0.5 },
-  { key: "density", label: "Density", step: 0.0002 },
-  { key: "maxParticles", label: "Max Particles", step: 100 },
+  {
+    key: "minLinkDistance",
+    label: "Link Distance",
+    step: 10,
+    minValue: 10,
+    maxValue: 1000,
+  },
+  {
+    key: "maxSpeed",
+    label: "Max Speed",
+    step: 0.002,
+    minValue: 0.002,
+    maxValue: 5.0,
+  },
+  { key: "radius", label: "Radius", step: 0.5, minValue: 0.5, maxValue: 1000 },
+  {
+    key: "density",
+    label: "Density",
+    step: 0.0002,
+    minValue: 0.0002,
+    maxValue: 0.01,
+  },
+  {
+    key: "maxParticles",
+    label: "Max Particles",
+    step: 100,
+    minValue: 100,
+    maxValue: 5000,
+  },
 ];
+
+const DEBOUNCE_WAIT_MS = 50;
 
 export default function ParticleCanvasDebugPanel({
   worker,
   config,
-  inputs,
-  setInputs,
   commitValue,
   handleReset,
 }: ParticleCanvasDebugPanelProps) {
   const [stats, setStats] = useState({ fps: 0, particleCount: 0 });
   const [hideContent, setHideContent] = useState(false);
+  const sendStats = (
+    evt: MessageEvent<{
+      payloadType: string;
+      payload?: { fps: number; particleCount: number };
+    }>,
+  ) => {
+    if (evt.data.payloadType === "stats" && evt.data.payload) {
+      setStats(evt.data.payload);
+    }
+  };
 
   useEffect(() => {
     const pageContent = document.getElementById("page-content");
@@ -41,35 +85,11 @@ export default function ParticleCanvasDebugPanel({
   }, [hideContent]);
 
   useEffect(() => {
-    worker.onmessage = (
-      evt: MessageEvent<{
-        payloadType: string;
-        payload?: { fps: number; particleCount: number };
-      }>,
-    ) => {
-      if (evt.data.payloadType === "stats" && evt.data.payload) {
-        setStats(evt.data.payload);
-      }
+    worker.addEventListener("message", sendStats);
+    return () => {
+      worker.removeEventListener("message", sendStats);
     };
-
-    return () => {};
   }, []);
-
-  const commitInput = (key: keyof ParticleConfig) => {
-    const raw = inputs[key].trim();
-    const parsed = Number(raw);
-    if (raw === "" || !Number.isFinite(parsed) || parsed <= 0) {
-      setInputs((prev) => ({ ...prev, [key]: String(config[key]) }));
-      return;
-    }
-    commitValue(key, parsed);
-  };
-
-  const stepParam = (key: keyof ParticleConfig, delta: number) => {
-    const base = Number(inputs[key]);
-    const current = Number.isFinite(base) && base > 0 ? base : config[key];
-    commitValue(key, current + delta);
-  };
 
   return (
     <div className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-slate-700 bg-slate-900/90 p-4 text-left text-xs text-white shadow-xl backdrop-blur">
@@ -81,49 +101,17 @@ export default function ParticleCanvasDebugPanel({
       </div>
 
       <div className="space-y-2">
-        {PARAM_FIELDS.map(({ key, label, step }) => (
-          <label key={key} className="flex items-center justify-between gap-2">
-            <span>{label}</span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => stepParam(key, -step)}
-                className="rounded border border-slate-600 bg-slate-800 px-1.5 py-1 font-mono text-white hover:bg-slate-700"
-                aria-label={`Decrease ${label}`}
-              >
-                -
-              </button>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={inputs[key]}
-                onChange={(e) =>
-                  setInputs((prev) => ({ ...prev, [key]: e.target.value }))
-                }
-                onBlur={() => commitInput(key)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    commitInput(key);
-                  } else if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    stepParam(key, step);
-                  } else if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    stepParam(key, -step);
-                  }
-                }}
-                className="w-20 rounded border border-slate-600 bg-slate-800 px-2 py-1 text-right font-mono text-white focus:border-blue-400 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => stepParam(key, step)}
-                className="rounded border border-slate-600 bg-slate-800 px-1.5 py-1 font-mono text-white hover:bg-slate-700"
-                aria-label={`Increase ${label}`}
-              >
-                +
-              </button>
-            </div>
-          </label>
+        {SCALAR_FIELDS.map(({ key, label, step, minValue, maxValue }) => (
+          <DebouncedScalarInputField
+            key={key}
+            label={label}
+            step={step}
+            configKey={key}
+            configValue={config[key]}
+            commitValue={commitValue}
+            minValue={minValue}
+            maxValue={maxValue}
+          />
         ))}
       </div>
 
@@ -145,5 +133,55 @@ export default function ParticleCanvasDebugPanel({
         </button>
       </div>
     </div>
+  );
+}
+
+function DebouncedScalarInputField({
+  configKey,
+  configValue,
+  label,
+  step,
+  minValue,
+  maxValue,
+  commitValue,
+}: ScalarInputFieldProps) {
+  const lastCommitTime = useRef(performance.now());
+  const [inputValue, setInputValue] = useState(configValue);
+
+  useEffect(() => {
+    setInputValue(configValue);
+  }, [configValue]);
+
+  const handleUpdate = (e: ChangeEvent<HTMLInputElement>) => {
+    setInputValue(parseFloat(e.target.value));
+    const currTime = performance.now();
+
+    if (currTime - lastCommitTime.current < DEBOUNCE_WAIT_MS) {
+      // TODO: add some kind of deferred update instead of just returning
+      // silently without doing anything
+      return;
+    }
+
+    commitValue(configKey, inputValue);
+    lastCommitTime.current = currTime;
+  };
+
+  return (
+    <label className="flex items-center justify-between gap-2">
+      <span>{label}</span>
+      <div className="flex items-center gap-1">
+        <output htmlFor={configKey}>{inputValue}</output>
+        <input
+          type="range"
+          id={configKey}
+          value={configValue}
+          min={minValue}
+          max={maxValue}
+          onChange={handleUpdate}
+          step={step}
+          className="w-20 rounded border border-slate-600 bg-slate-800 px-2 py-1 text-right font-mono text-white focus:border-blue-400 focus:outline-none"
+        />
+      </div>
+    </label>
   );
 }
