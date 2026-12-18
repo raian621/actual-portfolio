@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ParticleConfig } from "../lib/particle-system";
+import type { ParticleConfig } from "../../lib/particle-system";
 
 const DEFAULT_CONFIG: ParticleConfig = {
   minLinkDistance: 200,
@@ -10,7 +10,7 @@ const DEFAULT_CONFIG: ParticleConfig = {
 };
 
 const PARAM_FIELDS: {
-  key: keyof ParticleConfig;
+  key: keyof ParticleConfig & string;
   label: string;
   step: number;
 }[] = [
@@ -59,7 +59,7 @@ export default function ParticleCanvas() {
     canvasRef.current.width = window.innerWidth;
     canvasRef.current.height = window.innerHeight;
     const worker = new Worker(
-      new URL("../lib/particle-system.ts", import.meta.url),
+      new URL("../../lib/particle-system.ts", import.meta.url),
       { type: "module" },
     );
     workerRef.current = worker;
@@ -108,7 +108,7 @@ export default function ParticleCanvas() {
       setInputs((prev) => ({ ...prev, [key]: String(config[key]) }));
       return;
     }
-    setConfig((prev) => ({ ...prev, [key]: rounded }));
+    setConfig((prev: ParticleConfig) => ({ ...prev, [key]: rounded }));
     setInputs((prev) => ({ ...prev, [key]: String(rounded) }));
     workerRef.current?.postMessage({
       payloadType: "config",
