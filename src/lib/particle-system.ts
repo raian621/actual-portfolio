@@ -3,7 +3,14 @@ import { Particle } from "./particle";
 
 const DEFAULT_MAX_PARTICLES = 1000;
 
+export type RenderingBackend = "canvas2d" | "webgl2";
+
 export type ParticleConfig = {
+  particleSystemParameters: ParticleSystemParameters;
+  renderingBackend: RenderingBackend;
+};
+
+export type ParticleSystemParameters = {
   minLinkDistance: number;
   maxSpeed: number;
   radius: number;
@@ -25,6 +32,8 @@ class ParticleSystem {
   radius: number;
   wait: boolean;
   width: number;
+  renderingBackend: RenderingBackend;
+  shouldStop: boolean;
 
   constructor(
     canvas: OffscreenCanvas,
@@ -33,6 +42,7 @@ class ParticleSystem {
     radius: number = 5,
     density: number = 0.002,
     maxParticles: number = DEFAULT_MAX_PARTICLES,
+    renderingBackend: RenderingBackend = "canvas2d",
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
@@ -48,6 +58,8 @@ class ParticleSystem {
     this.density = density;
     this.radius = radius;
     this.wait = false;
+    this.renderingBackend = renderingBackend;
+    this.shouldStop = false;
   }
 
   spawnParticles() {
@@ -216,7 +228,7 @@ class ParticleSystem {
     });
   }
 
-  renderLoop() {
+  canvasRenderLoop() {
     let prevTime = performance.now();
     let lastStatsReport = prevTime;
 
@@ -240,10 +252,27 @@ class ParticleSystem {
         });
       }
 
+      if (this.shouldStop) {
+        this.shouldStop = false;
+        return;
+      }
       requestAnimationFrame(renderHelper);
     };
 
     requestAnimationFrame(renderHelper);
+  }
+
+  renderLoop() {
+    console.log(this.renderingBackend, this.shouldStop);
+    switch (this.renderingBackend) {
+      case "canvas2d":
+        this.canvasRenderLoop();
+        break;
+      case "webgl2":
+        console.error("webgl2 rendering not supported yet...");
+        this.shouldStop = false;
+        break;
+    }
   }
 
   resize(width: number, height: number) {
@@ -269,40 +298,53 @@ class ParticleSystem {
     this.wait = true;
     let shouldRespawn = false;
 
-    if (config.minLinkDistance !== undefined) {
-      this.minLinkDist = config.minLinkDistance;
-      this.minLinkDistSquared = config.minLinkDistance * config.minLinkDistance;
+    const { minLinkDistance, maxSpeed, radius, density, maxParticles } =
+      config.particleSystemParameters ?? {};
+
+    if (minLinkDistance !== undefined) {
+      this.minLinkDist = minLinkDistance;
+      this.minLinkDistSquared = minLinkDistance * minLinkDistance;
     }
 
-    if (config.maxSpeed !== undefined && config.maxSpeed !== this.maxSpeed) {
-      const ratio = this.maxSpeed > 0 ? config.maxSpeed / this.maxSpeed : 1;
-      this.maxSpeed = config.maxSpeed;
-      this.maxScreenSpeed = config.maxSpeed * Math.min(this.width, this.height);
+    if (maxSpeed !== undefined && maxSpeed !== this.maxSpeed) {
+      const ratio = this.maxSpeed > 0 ? maxSpeed / this.maxSpeed : 1;
+      this.maxSpeed = maxSpeed;
+      this.maxScreenSpeed = maxSpeed * Math.min(this.width, this.height);
       this.particles.forEach((p) => {
         p.velocity.x *= ratio;
         p.velocity.y *= ratio;
       });
     }
 
-    if (config.radius !== undefined && config.radius !== this.radius) {
-      this.radius = config.radius;
+    if (radius !== undefined && radius !== this.radius) {
+      this.radius = radius;
       this.particles.forEach((p) => {
-        p.radius = config.radius!;
+        p.radius = radius!;
       });
       shouldRespawn = true;
     }
 
-    if (config.density !== undefined && config.density !== this.density) {
-      this.density = config.density;
+    if (density !== undefined && density !== this.density) {
+      this.density = density;
       shouldRespawn = true;
     }
 
-    if (
-      config.maxParticles !== undefined &&
-      config.maxParticles !== this.maxParticles
-    ) {
-      this.maxParticles = config.maxParticles;
+    if (maxParticles !== undefined && maxParticles !== this.maxParticles) {
+      this.maxParticles = maxParticles;
       shouldRespawn = true;
+    }
+
+    if (config.renderingBackend !== undefined) {
+      this.renderingBackend = config.renderingBackend;
+      this.shouldStop = true;
+      const restartAfterStop = () => {
+        console.log("hello");
+        if (this.shouldStop) {
+          setTimeout(restartAfterStop, 50);
+        }
+        this.renderLoop();
+      };
+      setTimeout(restartAfterStop, 50);
     }
 
     if (shouldRespawn) {
@@ -432,6 +474,7 @@ onmessage = (evt: MessageEvent<ParticleSystemPayload>) => {
     ps.spawnParticles();
     ps.renderLoop();
   } else if (evt.data.payloadType === "config") {
+    console.log(evt.data.payload);
     ps?.updateConfig(evt.data.payload);
   } else if (evt.data.payloadType === "reset") {
     ps?.reset();

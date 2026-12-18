@@ -1,25 +1,30 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { ParticleConfig } from "src/lib/particle-system";
+import type {
+  ParticleConfig,
+  ParticleSystemParameters,
+  RenderingBackend,
+} from "src/lib/particle-system";
 
 type ParticleCanvasDebugPanelProps = {
   worker: Worker;
   config: ParticleConfig;
-  commitValue: (key: keyof ParticleConfig, value: number) => void;
+  commitValue: (key: keyof ParticleSystemParameters, value: number) => void;
   handleReset: () => void;
+  setRenderingBackend: (backend: RenderingBackend) => void;
 };
 
 type ScalarInputFieldProps = {
   configValue: number;
-  configKey: keyof ParticleConfig & string;
+  configKey: keyof ParticleSystemParameters & string;
   label: string;
   step: number;
-  commitValue: (key: keyof ParticleConfig, value: number) => void;
+  commitValue: (key: keyof ParticleSystemParameters, value: number) => void;
   minValue: number;
   maxValue: number;
 };
 
 const SCALAR_FIELDS: {
-  key: keyof ParticleConfig & string;
+  key: keyof ParticleSystemParameters & string;
   label: string;
   step: number;
   minValue: number;
@@ -63,6 +68,7 @@ export default function ParticleCanvasDebugPanel({
   config,
   commitValue,
   handleReset,
+  setRenderingBackend,
 }: ParticleCanvasDebugPanelProps) {
   const [stats, setStats] = useState({ fps: 0, particleCount: 0 });
   const [hideContent, setHideContent] = useState(false);
@@ -107,12 +113,25 @@ export default function ParticleCanvasDebugPanel({
             label={label}
             step={step}
             configKey={key}
-            configValue={config[key]}
+            configValue={config.particleSystemParameters[key]}
             commitValue={commitValue}
             minValue={minValue}
             maxValue={maxValue}
           />
         ))}
+        <label className="flex items-center justify-between gap-2">
+          <span>Rendering Backend</span>
+          <select
+            value={config.renderingBackend}
+            onChange={(e) => {
+              setRenderingBackend(e.target.value as RenderingBackend);
+            }}
+            className="rounded bg-slate-700 px-2.5 py-1 font-medium hover:bg-slate-600"
+          >
+            <option value="canvas2d">Canvas 2D</option>
+            <option value="webgl2">WebGL2</option>
+          </select>
+        </label>
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t border-slate-700 pt-2.5">

@@ -1,13 +1,20 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-import type { ParticleConfig } from "../../lib/particle-system";
+import { useEffect, useRef, useState } from "react";
+import type {
+  ParticleConfig,
+  ParticleSystemParameters,
+  RenderingBackend,
+} from "../../lib/particle-system";
 import ParticleCanvasDebugPanel from "./ParticleCanvasDebugPanel";
 
 const DEFAULT_CONFIG: ParticleConfig = {
-  minLinkDistance: 200,
-  maxSpeed: 0.02,
-  radius: 5,
-  density: 0.002,
-  maxParticles: 1000,
+  particleSystemParameters: {
+    minLinkDistance: 200,
+    maxSpeed: 0.02,
+    radius: 5,
+    density: 0.002,
+    maxParticles: 1000,
+  },
+  renderingBackend: "canvas2d",
 };
 
 export default function ParticleCanvas() {
@@ -57,15 +64,34 @@ export default function ParticleCanvas() {
     );
   });
 
-  const commitValue = (key: keyof ParticleConfig, value: number) => {
+  const commitValue = (key: keyof ParticleSystemParameters, value: number) => {
     const rounded = Number(value.toPrecision(6));
     if (!Number.isFinite(rounded) || rounded <= 0) {
       return;
     }
-    setConfig((prev: ParticleConfig) => ({ ...prev, [key]: rounded }));
+    setConfig((prev: ParticleConfig) => ({
+      ...prev,
+      particleSystemParameters: {
+        ...prev.particleSystemParameters,
+        [key]: rounded,
+      },
+    }));
     workerRef.current?.postMessage({
       payloadType: "config",
-      payload: { [key]: rounded },
+      payload: {
+        particleSystemParameters: { [key]: rounded },
+      } as Partial<ParticleConfig>,
+    });
+  };
+
+  const setRenderingBackend = (backend: RenderingBackend) => {
+    setConfig((prev: ParticleConfig) => ({
+      ...prev,
+      renderingBackend: backend,
+    }));
+    workerRef.current?.postMessage({
+      payloadType: "config",
+      payload: { renderingBackend: backend } as Partial<ParticleConfig>,
     });
   };
 
@@ -90,6 +116,7 @@ export default function ParticleCanvas() {
           config={config}
           commitValue={commitValue}
           handleReset={handleReset}
+          setRenderingBackend={setRenderingBackend}
         />
       )}
     </>
