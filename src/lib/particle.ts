@@ -1,4 +1,7 @@
-import type { Vector2D } from "./draw2d";
+export type Vector2D = {
+  x: number;
+  y: number;
+};
 
 export class Particle {
   position: Vector2D;
