@@ -1,6 +1,7 @@
 import CanvasRenderer from "./canvas2d-renderer";
 import { Particle } from "./particle";
 import type RendererInterface from "./renderer-interface";
+import WebGlRenderer from "./webgl2-renderer";
 
 const DEFAULT_MAX_PARTICLES = 1000;
 
@@ -56,7 +57,7 @@ export class ParticleSystem {
   width: number;
   renderingBackend: RenderingBackend;
   shouldStop: boolean;
-  renderer: RendererInterface;
+  renderer?: RendererInterface;
 
   constructor(
     canvas: OffscreenCanvas,
@@ -81,7 +82,21 @@ export class ParticleSystem {
     this.wait = false;
     this.renderingBackend = renderingBackend;
     this.shouldStop = false;
-    this.renderer = new CanvasRenderer(this);
+  }
+
+  loadRenderer() {
+    if (this.renderer !== undefined) {
+      this.renderer.stopRenderLoop();
+      this.renderer = undefined;
+    }
+    switch (this.renderingBackend) {
+      case "canvas2d":
+        this.renderer = new CanvasRenderer(this);
+        break;
+      case "webgl2":
+        this.renderer = new WebGlRenderer(this);
+        break;
+    }
   }
 
   spawnParticles() {
@@ -202,7 +217,13 @@ export class ParticleSystem {
 
     this.canvas.width = width;
     this.canvas.height = height;
-    this.renderer.resize(width, height);
+    if (this.renderer !== undefined) {
+      this.renderer.resize(width, height);
+    } else {
+      console.error(
+        `Renderer for backend '${this.renderingBackend}' not loaded!`,
+      );
+    }
 
     this.particles = this.particles.filter((p) => {
       if (p.position.x >= width) return false;
@@ -259,14 +280,19 @@ export class ParticleSystem {
 
     if (config.renderingBackend !== undefined) {
       this.renderingBackend = config.renderingBackend;
-      this.renderer.stopRenderLoop();
-      const restartAfterStop = () => {
-        if (this.shouldStop) {
-          setTimeout(restartAfterStop, 50);
-        }
-        this.renderer.startRenderLoop();
-      };
-      setTimeout(restartAfterStop, 50);
+      if (this.renderer !== undefined) {
+        this.renderer.stopRenderLoop();
+        const restartAfterStop = () => {
+          if (this.shouldStop) {
+            setTimeout(restartAfterStop, 50);
+          }
+          if (this.renderer !== undefined) {
+            this.loadRenderer();
+            this.renderer.startRenderLoop();
+          }
+        };
+        setTimeout(restartAfterStop, 50);
+      }
     }
 
     if (shouldRespawn) {
@@ -294,7 +320,8 @@ onmessage = (evt: MessageEvent<ParticleSystemPayload>) => {
   } else if (evt.data.payloadType === "canvas") {
     ps = new ParticleSystem(evt.data.payload);
     ps.spawnParticles();
-    ps.renderer.startRenderLoop();
+    ps.loadRenderer();
+    ps.renderer?.startRenderLoop();
   } else if (evt.data.payloadType === "config") {
     console.log(evt.data.payload);
     ps?.updateConfig(evt.data.payload);
