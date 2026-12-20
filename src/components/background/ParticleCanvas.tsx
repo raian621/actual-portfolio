@@ -14,7 +14,7 @@ const DEFAULT_CONFIG: ParticleConfig = {
     density: 0.002,
     maxParticles: 1000,
   },
-  renderingBackend: "canvas2d",
+  renderingBackend: "webgl2",
 };
 
 export default function ParticleCanvas() {

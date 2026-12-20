@@ -66,7 +66,7 @@ export class ParticleSystem {
     radius: number = 5,
     density: number = 0.002,
     maxParticles: number = DEFAULT_MAX_PARTICLES,
-    renderingBackend: RenderingBackend = "canvas2d",
+    renderingBackend: RenderingBackend = "webgl2",
   ) {
     this.canvas = canvas;
     this.width = canvas.width;
